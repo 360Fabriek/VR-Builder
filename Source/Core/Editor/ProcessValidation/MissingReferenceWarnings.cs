@@ -11,6 +11,7 @@ using VRBuilder.Core.Conditions;
 using VRBuilder.Core.Configuration;
 using VRBuilder.Core.EntityOwners;
 using VRBuilder.Core.SceneObjects;
+using VRBuilder.Core.UI.SelectableValues;
 
 namespace VRBuilder.Core.Editor.ProcessValidation
 {
@@ -237,6 +238,15 @@ namespace VRBuilder.Core.Editor.ProcessValidation
                 }
                 foreach (MemberInfo member in GetMembers(value.GetType()))
                 {
+                    Type ownerType = member.DeclaringType;
+                    if (ownerType.IsGenericType && ownerType.GetGenericTypeDefinition() == typeof(SelectableValue<,>)
+                        && (member.Name == nameof(SelectableValue<object, object>.FirstValue)
+                            || member.Name == nameof(SelectableValue<object, object>.SecondValue)))
+                    {
+                        bool usesFirst = (bool)ownerType.GetProperty(nameof(SelectableValue<object, object>.IsFirstValueSelected)).GetValue(value);
+                        if (usesFirst != (member.Name == nameof(SelectableValue<object, object>.FirstValue))) continue;
+                    }
+
                     object child = member is PropertyInfo property ? property.GetValue(value) : ((FieldInfo)member).GetValue(value);
                     Type childType = member is PropertyInfo propertyInfo ? propertyInfo.PropertyType : ((FieldInfo)member).FieldType;
                     // An empty transition target intentionally ends the chapter; a dangling ID does not.

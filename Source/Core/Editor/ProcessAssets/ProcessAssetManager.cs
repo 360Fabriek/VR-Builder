@@ -197,16 +197,17 @@ namespace VRBuilder.Core.Editor.ProcessAssets
 
         private static void WriteProcessFile(string path, byte[] processData)
         {
-            FileStream stream = null;
+            string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 if (File.Exists(path))
                     File.SetAttributes(path, FileAttributes.Normal);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                stream = File.Create(path);
-                stream.Write(processData, 0, processData.Length);
-                stream.Close();
+                File.WriteAllBytes(temporaryPath, processData);
+                // Unity may memory-map imported JSON; replacing it avoids truncating the mapped file.
+                if (File.Exists(path)) File.Replace(temporaryPath, path, null);
+                else File.Move(temporaryPath, path);
             }
             catch (Exception ex)
             {
@@ -214,11 +215,7 @@ namespace VRBuilder.Core.Editor.ProcessAssets
             }
             finally
             {
-                if (stream != null)
-                {
-                    stream.Close();
-                    stream.Dispose();
-                }
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
             }
         }
 
